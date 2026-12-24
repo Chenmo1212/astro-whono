@@ -1,27 +1,48 @@
 {
-  "total": 3,
-  "encrypted": 0,
-  "total_images": 10,
+  "total": 6,
+  "encrypted": 3,
+  "total_images": 14,
   "img_errors": 0,
   "crawl_failed": false,
   "posts": [
     {
-      "weibo_id": "5379234735857999",
-      "created_at": "2026-12-23T10:29:25",
+      "weibo_id": "5374875887733376",
+      "created_at": "2026-12-11T09:48:55",
       "image_count": 4,
       "img_errors": 0,
       "encrypted": false
     },
     {
-      "weibo_id": "5378526811261543",
-      "created_at": "2026-12-21T11:36:23",
+      "weibo_id": "5373443572236919",
+      "created_at": "2026-12-07T10:57:24",
+      "image_count": 1,
+      "img_errors": 0,
+      "encrypted": true
+    },
+    {
+      "weibo_id": "5372709244769864",
+      "created_at": "2026-12-05T10:19:27",
       "image_count": 4,
+      "img_errors": 0,
+      "encrypted": true
+    },
+    {
+      "weibo_id": "5371985611984620",
+      "created_at": "2026-12-03T10:23:59",
+      "image_count": 2,
       "img_errors": 0,
       "encrypted": false
     },
     {
-      "weibo_id": "5377414068437065",
-      "created_at": "2026-12-18T09:54:43",
+      "weibo_id": "5370541766609728",
+      "created_at": "2026-11-29T10:46:40",
+      "image_count": 1,
+      "img_errors": 0,
+      "encrypted": true
+    },
+    {
+      "weibo_id": "5369074490280181",
+      "created_at": "2026-11-25T09:36:14",
       "image_count": 2,
       "img_errors": 0,
       "encrypted": false
