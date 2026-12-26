@@ -1,16 +1,8 @@
 {
-  "total": 1,
+  "total": 0,
   "encrypted": 0,
-  "total_images": 6,
+  "total_images": 0,
   "img_errors": 0,
   "crawl_failed": false,
-  "posts": [
-    {
-      "weibo_id": "5379974456674706",
-      "created_at": "2026-12-25T11:28:48",
-      "image_count": 6,
-      "img_errors": 0,
-      "encrypted": false
-    }
-  ]
+  "posts": []
 }
