@@ -12,7 +12,7 @@ import re
 import shutil
 import sys
 from collections import defaultdict
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from loguru import logger
@@ -22,6 +22,57 @@ from image_downloader import download_image, get_original_pic_url
 _SCRIPT_DIR = Path(__file__).resolve().parent
 _POSTS_JSON = _SCRIPT_DIR / "data" / "posts.json"
 _DATA_ROOT = _SCRIPT_DIR.parent.parent / "data"
+
+# 文件名 = DAY_ZERO + 正文里的"第N天"（与 data/2022~2025 一致，date 字段仍是实际发布日）。
+# 补发的微博因此会落在它本该在的那一天，而不是发布当天。
+DAY_ZERO = date(2022, 8, 27)
+
+# 正文里天数写错的微博：weibo_id -> 实际应为的天数（按前后几条推断）
+DAY_NUMBER_FIXES = {
+    "5292237638598845": 1337,  # 正文写 1137
+    "5292950911452004": 1338,  # 正文写 1138
+    "5311439852014887": 1390,  # 正文写 1930
+}
+
+_DAY_NO_RE = re.compile(r"^#[^#\n]+#\s*第\s*(\d+)\s*天", re.MULTILINE)
+
+
+def _day_number(post: dict) -> int | None:
+    n = DAY_NUMBER_FIXES.get(str(post["weibo_id"]))
+    if n is not None:
+        return n
+    m = _DAY_NO_RE.search(post.get("text", ""))
+    return int(m.group(1)) if m else None
+
+
+def _assign_stems(posts: list[dict]) -> dict[str, str]:
+    """返回 weibo_id -> 文件名（不含扩展名）。有"第N天"的按天数命名；
+    没有的按发布日期命名，与已占用的名字冲突时追加 _2、_3。"""
+    stems: dict[str, str] = {}
+    used: set[str] = set()
+    for p in posts:
+        n = _day_number(p)
+        if n is None:
+            continue
+        stem = (DAY_ZERO + timedelta(days=n)).strftime("%Y%m%d")
+        post_day = date.fromisoformat(p["created_at"][:10])
+        if not 0 <= (post_day - (DAY_ZERO + timedelta(days=n))).days <= 30:
+            logger.warning("第{}天 与发布日 {} 相差异常（{}），请检查", n, post_day, p["weibo_id"])
+        if stem in used:
+            logger.warning("文件名冲突：第{}天（{}）", n, p["weibo_id"])
+        stems[str(p["weibo_id"])] = stem
+        used.add(stem)
+    for p in posts:
+        if str(p["weibo_id"]) in stems:
+            continue
+        base = p["created_at"][:10].replace("-", "")
+        stem, k = base, 1
+        while stem in used:
+            k += 1
+            stem = f"{base}_{k}"
+        stems[str(p["weibo_id"])] = stem
+        used.add(stem)
+    return stems
 
 
 def _clean_body(text_html: str) -> str:
@@ -56,15 +107,14 @@ def export_year(year: str) -> None:
     img_dir = out_dir / "images"
     img_dir.mkdir(parents=True, exist_ok=True)
 
-    day_img_no: dict[str, int] = defaultdict(int)   # 同一天图片连续编号
-    day_post_no: dict[str, int] = defaultdict(int)  # 同一天文件序号
+    stems = _assign_stems(posts)
+    day_img_no: dict[str, int] = defaultdict(int)   # 同一天图片连续编号（按发布日，与旧年份一致）
     stats = {"posts": 0, "images": 0, "copied": 0, "downloaded": 0, "failed": 0}
 
     for p in posts:
         day = p["created_at"][:10]
         compact = day.replace("-", "")
-        day_post_no[day] += 1
-        stem = compact if day_post_no[day] == 1 else f"{compact}_{day_post_no[day]}"
+        stem = stems[str(p["weibo_id"])]
 
         pics = p.get("pics", [])
         local = p.get("local_images", [])
